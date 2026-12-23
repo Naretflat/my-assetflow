@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AssetFlow 사용 매뉴얼 — PC·모바일 무료 클라우드 동기화 가이드</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --success: #16a34a;
+      --success-soft: #f0fdf4;
+      --warn: #d97706;
+      --warn-soft: #fffbeb;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      font-size: 15px;
+    }
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .topbar-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; }
+    .logo {
+      width: 32px; height: 32px; border-radius: 8px;
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 800;
+    }
+    .btn-back {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 14px; border-radius: 8px; background: var(--primary); color: #fff;
+      text-decoration: none; font-size: 13.5px; font-weight: 600;
+    }
+    .container { max-width: 920px; margin: 0 auto; padding: 28px 18px 80px; }
+    .hero {
+      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      color: #fff;
+      border-radius: 18px;
+      padding: 32px 28px;
+      margin-bottom: 24px;
+    }
+    .hero h1 { font-size: 26px; font-weight: 800; margin-bottom: 8px; letter-spacing: -0.4px; }
+    .hero p { opacity: 0.92; font-size: 15px; }
+    .toc {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 22px;
+      margin-bottom: 24px;
+    }
+    .toc h2 { font-size: 15px; font-weight: 700; margin-bottom: 10px; color: var(--muted); }
+    .toc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+    .toc a {
+      display: block; padding: 8px 12px; border-radius: 8px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--text); text-decoration: none; font-size: 13.5px; font-weight: 600;
+    }
+    .toc a:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
+
+    section.card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 26px 24px;
+      margin-bottom: 20px;
+      scroll-margin-top: 76px;
+    }
+    section.card h2 {
+      font-size: 20px; font-weight: 800; margin-bottom: 14px;
+      display: flex; align-items: center; gap: 10px;
+      padding-bottom: 10px; border-bottom: 1px solid var(--border);
+    }
+    section.card h3 { font-size: 16px; font-weight: 700; margin: 18px 0 8px; color: #1e293b; }
+    p { margin-bottom: 10px; color: var(--text); }
+    ul, ol { margin: 8px 0 14px 22px; }
+    li { margin-bottom: 6px; }
+    code {
+      background: #e2e8f0; color: #0f172a; padding: 2px 6px;
+      border-radius: 5px; font-family: Consolas, monospace; font-size: 13px;
+    }
+    pre {
+      background: #0f172a; color: #e2e8f0; padding: 14px 16px;
+      border-radius: 10px; overflow-x: auto; font-size: 13px; margin: 10px 0 14px;
+      font-family: Consolas, monospace;
+    }
+    .callout {
+      padding: 14px 16px; border-radius: 10px; margin: 14px 0; font-size: 14px;
+    }
+    .callout-info { background: var(--primary-soft); border-left: 4px solid var(--primary); }
+    .callout-success { background: var(--success-soft); border-left: 4px solid var(--success); }
+    .callout-warn { background: var(--warn-soft); border-left: 4px solid var(--warn); }
+    .callout-danger { background: var(--danger-soft); border-left: 4px solid var(--danger); }
+
+    .step-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 26px; height: 26px; border-radius: 50%;
+      background: var(--primary); color: #fff; font-size: 13px; font-weight: 800;
+      flex-shrink: 0;
+    }
+    .flow-diagram {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px; margin: 16px 0;
+    }
+    .flow-box {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px; text-align: center;
+    }
+    .flow-box .icon { font-size: 26px; margin-bottom: 4px; }
+    .flow-box strong { display: block; font-size: 14px; margin-bottom: 4px; }
+    .flow-box small { color: var(--muted); font-size: 12.5px; }
+
+    .check-table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 14px; }
+    .check-table th, .check-table td {
+      border: 1px solid var(--border); padding: 10px 12px; text-align: left;
+    }
+    .check-table th { background: var(--surface-2); font-weight: 700; }
+
+    @media (max-width: 640px) {
+      .hero { padding: 22px 18px; }
+      .hero h1 { font-size: 21px; }
+      section.card { padding: 18px 16px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-brand"><span class="logo">₩</span> AssetFlow 매뉴얼</div>
+    <a href="./index.html" class="btn-back">← 앱으로 돌아가기</a>
+  </header>
+
+  <main class="container">
+    <div class="hero">
+      <h1>PC · 모바일 무료 클라우드 동기화 및 사용 매뉴얼</h1>
+      <p>별도 서버 비용(0원) 없이 GitHub Pages + 비공개 GitHub Gist를 활용해 PC와 스마트폰 어디서나 가계부·포트폴리오·생애주기 시뮬레이션을 관리하는 완벽 가이드입니다.</p>
+    </div>
+
+    <nav class="toc">
+      <h2>목차 (클릭하여 이동)</h2>
+      <div class="toc-grid">
+        <a href="#sec-arch">1. 데이터 저장 구조 (DB vs JSON)</a>
+        <a href="#sec-pages">2. 무료 웹앱 주소 만들기 (GitHub Pages)</a>
+        <a href="#sec-token">3. GitHub 토큰 발급 (비공개 Gist)</a>
+        <a href="#sec-sync">4. PC ↔ 모바일 최초 연결 및 동기화</a>
+        <a href="#sec-routine">5. 매월 가계부·포트폴리오 관리 루틴</a>
+        <a href="#sec-faq">6. 보안 · 충돌 방지 · FAQ</a>
+      </div>
+    </nav>
+
+    <!-- SECTION 1 -->
+    <section id="sec-arch" class="card">
+      <h2><span class="step-badge">1</span> 데이터 저장 구조 이해 (기존 .db → IndexedDB + JSON)</h2>
+      <p>기존 Streamlit 버전은 파이썬 로컬 폴더의 <code>personal_finance_v2.db</code>(SQLite) 파일에 데이터를 저장했습니다. HTML 기반 <strong>AssetFlow</strong>는 브라우저에서 파이썬 없이 동작하기 위해 다음과 같은 2단계 구조를 사용합니다.</p>
+
+      <div class="flow-diagram">
+        <div class="flow-box">
+          <div class="icon">💾</div>
+          <strong>브라우저 내부: IndexedDB</strong>
+          <small>수만 건의 가계부·포트폴리오를 기기 내부에 고속 저장 (오프라인 가능)</small>
+        </div>
+        <div class="flow-box">
+          <div class="icon">📦</div>
+          <strong>동기화·백업: 단일 JSON</strong>
+          <small>전체 데이터를 하나의 <code>.json</code> 포맷으로 묶어 백업/동기화</small>
+        </div>
+        <div class="flow-box">
+          <div class="icon">☁️</div>
+          <strong>클라우드: 비공개 Gist</strong>
+          <small>내 GitHub 계정의 비밀 저장소에 JSON을 무료로 보관 (PC↔모바일 공유)</small>
+        </div>
+      </div>
+
+      <div class="callout callout-info">
+        <strong>기존 <code>personal_finance_v2.db</code> 파일은 어떻게 하나요?</strong><br/>
+        앱의 <code>⚙️ 데이터 · 동기화</code> 탭에서 <strong>[📂 personal_finance_v2.db 불러오기]</strong>를 <strong>최초 1회</strong>만 실행하면 과거 모든 데이터가 브라우저 IndexedDB로 이전됩니다. 이후부터는 <code>.db</code> 파일이나 Streamlit 파이썬 코드 없이 HTML 앱과 JSON/클라우드 동기화만으로 관리하실 수 있습니다.
+      </div>
+    </section>
+
+    <!-- SECTION 2 -->
+    <section id="sec-pages" class="card">
+      <h2><span class="step-badge">2</span> 모바일에서도 접속 가능한 무료 웹앱 URL 만들기 (GitHub Pages)</h2>
+      <p>PC의 <code>index.html</code>을 그냥 열어도 작동하지만, <strong>스마트폰에서 앱처럼 열람·수정</strong>하려면 <code>web_app</code> 폴더를 무료 정적 호스팅인 <strong>GitHub Pages</strong>에 올려두는 것이 가장 편리합니다.</p>
+
+      <h3>단계별 설정 (약 3분 소요)</h3>
+      <ol>
+        <li><a href="https://github.com" target="_blank">GitHub</a>에 로그인하고 우측 상단 <code>+</code> → <strong>New repository</strong>를 클릭합니다.</li>
+        <li>Repository 이름(예: <code>my-assetflow</code>)을 입력하고, <strong>Public</strong>을 선택한 뒤 <strong>Create repository</strong>를 누릅니다.
+          <br/><small style="color:var(--muted);">※ 코드(HTML/JS)만 올라갈 뿐, <strong>개인 금융 데이터는 절대 이 저장소에 올라가지 않습니다!</strong> 데이터는 오직 내 브라우저와 비공개 Gist에만 저장됩니다.</small>
+        </li>
+        <li>생성된 저장소에서 <strong>uploading an existing file</strong> 링크를 클릭하고, PC의 <code>web_app/</code> 폴더 안에 있는 파일들(<code>index.html</code>, <code>manual.html</code>, <code>styles.css</code>, <code>manifest.json</code>, 그리고 <code>js/</code> 폴더 전체)을 드래그하여 업로드한 뒤 <strong>Commit changes</strong>를 누릅니다.</li>
+        <li>저장소 상단 메뉴의 <strong>Settings</strong> → 좌측 <strong>Pages</strong>로 이동합니다.</li>
+        <li><strong>Branch</strong>를 <code>main</code> / <code>/(root)</code>로 선택하고 <strong>Save</strong>를 누릅니다.</li>
+        <li>1~2분 뒤 상단에 나타나는 주소(예: <code>https://내아이디.github.io/my-assetflow/</code>)가 나만의 PC·모바일 통합 앱 주소입니다!</li>
+      </ol>
+
+      <div class="callout callout-success">
+        <strong>📱 스마트폰에서 진짜 앱처럼 설치하기 (PWA)</strong><br/>
+        • <strong>아이폰(Safari)</strong>: 위 주소 접속 → 하단 공유 버튼(⬆️) → <strong>홈 화면에 추가</strong><br/>
+        • <strong>갤럭시(Chrome)</strong>: 위 주소 접속 → 우측 상단 점 3개(⋮) → <strong>홈 화면에 추가 / 앱 설치</strong>
+      </div>
+    </section>
+
+    <!-- SECTION 3 -->
+    <section id="sec-token" class="card">
+      <h2><span class="step-badge">3</span> GitHub Personal Access Token (gist 권한) 발급하기</h2>
+      <p>PC와 모바일이 데이터를 주고받을 비밀 클라우드 금고(비공개 Gist)에 접근하기 위한 열쇠(토큰)를 1개 발급합니다.</p>
+
+      <ol>
+        <li>GitHub 우측 상단 프로필 아이콘 클릭 → <strong>Settings</strong>로 이동합니다.</li>
+        <li>좌측 메뉴 맨 아래의 <strong>Developer settings</strong>를 클릭합니다.</li>
+        <li><strong>Personal access tokens</strong> → <strong>Tokens (classic)</strong> 클릭 → 우측 상단 <strong>Generate new token (classic)</strong>을 선택합니다.</li>
+        <li><strong>Note</strong>에 <code>AssetFlow Sync</code> 등 알아보기 쉬운 이름을 적고, <strong>Expiration</strong>은 <code>No expiration</code>(또는 원하는 기간)을 선택합니다.</li>
+        <li>권한 체크박스 중 오직 <strong><code>gist</code> (Create gists)</strong> 항목 <strong>딱 하나만</strong> 체크합니다. (다른 권한은 체크하지 마세요!)</li>
+        <li>맨 아래 <strong>Generate token</strong> 버튼을 누르면 <code>ghp_xxxxxxxxxxxx...</code> 형태의 토큰이 표시됩니다.</li>
+      </ol>
+
+      <div class="callout callout-warn">
+        <strong>⚠️ 중요:</strong> 발급된 <code>ghp_...</code> 토큰은 페이지를 벗어나면 다시 볼 수 없습니다. 안전한 개인 메모장이나 비밀번호 관리자에 복사해 두세요. (이 토큰은 오직 내 브라우저 <code>localStorage</code>에만 저장되며 외부 서버로 전송되지 않습니다.)
+      </div>
+    </section>
+
+    <!-- SECTION 4 -->
+    <section id="sec-sync" class="card">
+      <h2><span class="step-badge">4</span> PC ↔ 모바일 최초 연결 및 양방향 동기화 방법</h2>
+
+      <h3>A. PC에서 최초 데이터 업로드 (Push)</h3>
+      <ol>
+        <li>PC 브라우저에서 AssetFlow 앱을 열고 <strong>⚙️ 데이터 · 동기화</strong> 탭으로 이동합니다.</li>
+        <li><strong>[📂 personal_finance_v2.db 불러오기]</strong>를 눌러 기존 SQLite 데이터를 이전합니다.</li>
+        <li>아래 <strong>☁️ 무료 클라우드 자동 동기화</strong> 영역에서 <code>GitHub Personal Access Token</code> 칸에 발급받은 <code>ghp_...</code> 토큰을 붙여넣습니다. (<code>Gist ID</code>는 비워두세요!)</li>
+        <li><strong>[☁️ 클라우드로 올리기 (Push)]</strong> 버튼을 클릭합니다.</li>
+        <li>업로드가 완료되면 <strong>Gist ID</strong> 칸에 자동으로 영문/숫자 ID(예: <code>a1b2c3d4e5f6...</code>)가 생성되어 채워집니다. 이 <strong>Gist ID</strong>를 복사해 둡니다.</li>
+      </ol>
+
+      <h3>B. 모바일에서 데이터 내려받기 (Pull)</h3>
+      <ol>
+        <li>스마트폰에서 내 GitHub Pages 앱 주소를 열고 <strong>⚙️ 데이터 · 동기화</strong> 탭으로 이동합니다.</li>
+        <li>PC와 <strong>동일한 GitHub Token</strong>과 방금 생성된 <strong>Gist ID</strong>를 입력한 뒤 <strong>[설정 저장]</strong>을 누릅니다.</li>
+        <li><strong>[⬇️ 클라우드에서 받기 (Pull)]</strong> 버튼을 누르면 PC에 있던 가계부·포트폴리오·시뮬레이션 설정이 1초 만에 모바일로 동기화됩니다!</li>
+      </ol>
+
+      <h3>C. 일상적인 PC ↔ 모바일 동기화 수칙</h3>
+      <table class="check-table">
+        <thead>
+          <tr><th>상황</th><th>실행할 버튼</th><th>설명</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>모바일(또는 PC)에서 <strong>작업을 시작하기 전</strong></td><td><strong>⬇️ 받기 (Pull)</strong></td><td>다른 기기에서 수정한 최신 데이터를 먼저 가져옵니다.</td></tr>
+          <tr><td>가계부/포트폴리오를 <strong>수정·기록한 직후</strong></td><td><strong>☁️ 올리기 (Push)</strong></td><td>변경된 최신 상태를 클라우드에 저장합니다.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- SECTION 5 -->
+    <section id="sec-routine" class="card">
+      <h2><span class="step-badge">5</span> 매월 가계부 · 포트폴리오 관리 표준 루틴</h2>
+      <ol>
+        <li><strong>편한가계부 Raw 데이터 반영 (📓 가계부 탭)</strong>
+          <ul>
+            <li>편한가계부 앱에서 추출한 월별 <code>.xlsx</code> 파일을 그대로 업로드합니다. (여러 달 동시 선택 가능)</li>
+            <li>미리보기에서 <strong>[✨ 중복 제외하고 신규만 병합]</strong>을 누르면 기존 내역을 해치지 않고 안전하게 추가됩니다.</li>
+          </ul>
+        </li>
+        <li><strong>당월 포트폴리오 생성 (🏦 포트폴리오 관리 탭)</strong>
+          <ul>
+            <li>상단 <code>작업 월</code>을 이번 달(예: <code>2026-12</code>)로 선택하고 <strong>[📋 전월 불러오기]</strong>를 클릭합니다. (수량이 0인 청산 종목은 자동 제외됩니다.)</li>
+            <li>이번 달에 추가 매수한 종목이나 잔액이 바뀐 예수금·대출은 우측 <strong>[± 조정]</strong> 버튼으로 수량/잔액만 빠르게 수정합니다.</li>
+          </ul>
+        </li>
+        <li><strong>작업 월 말일 기준 시세 · 환율 동기화 (🔄 시세·환율 동기화)</strong>
+          <ul>
+            <li><strong>[🔄 시세·환율 동기화]</strong>를 누르면 <strong>선택한 작업 월의 가장 마지막 거래일 종가 및 말일 환율</strong>을 자동으로 조회해 반영합니다.</li>
+            <li>만약 신규 상장 국내 ETF 등 조회가 안 되는 종목이 있더라도 <code>0원</code>으로 덮어쓰지 않고 <strong>직전 단가를 그대로 유지</strong>합니다. 필요 시 <code>± 조정 → 단가/잔액 변경</code>으로 수동 입력할 수 있습니다.</li>
+          </ul>
+        </li>
+        <li><strong>마무리 동기화</strong>
+          <ul>
+            <li><code>⚙️ 데이터 · 동기화</code> 탭에서 <strong>[☁️ 클라우드로 올리기 (Push)]</strong>를 눌러 PC·모바일 데이터를 최신화합니다.</li>
+          </ul>
+        </li>
+      </ol>
+    </section>
+
+    <!-- SECTION 6 -->
+    <section id="sec-faq" class="card">
+      <h2><span class="step-badge">6</span> 보안 · 로컬 프록시 · 자주 묻는 질문 (FAQ)</h2>
+
+      <h3>Q1. GitHub 저장소를 Public으로 만들면 내 자산 정보가 남에게 보이나요?</h3>
+      <p><strong>절대 보이지 않습니다.</strong> Public 저장소에는 빈 프로그램 코드(HTML/CSS/JS)만 올라갑니다. 실제 내 자산과 가계부 데이터는 오직 내 기기의 브라우저(IndexedDB)와 나만 접근할 수 있는 <strong>비공개(Secret) Gist</strong>에만 저장됩니다.</p>
+
+      <h3>Q2. 해외주식/국내ETF 시세 동기화가 브라우저에서 간혹 실패할 때는?</h3>
+      <p>브라우저 보안 정책(CORS) 때문에 공용 프록시가 일시적으로 지연될 수 있습니다. PC에서 시세를 100% 안정적으로 빠르게 동기화하고 싶다면, <code>web_app</code> 폴더에서 아래 명령어로 내장 로컬 서버를 실행해 접속하세요. (파이썬 표준 라이브러리만 사용하며 별도 설치가 필요 없습니다.)</p>
+      <pre>python start_local_server.py</pre>
+      <p>실행 후 PC에서는 <code>http://localhost:8080</code>, 같은 Wi-Fi의 모바일에서는 터미널에 표시되는 <code>http://192.168.x.x:8080</code>으로 접속하면 CORS 제약 없이 초고속으로 Yahoo Finance 시세가 연동됩니다.</p>
+
+      <h3>Q3. PC와 모바일에서 동시에 수정하고 Push하면 어떻게 되나요?</h3>
+      <p>Gist 동기화는 마지막에 Push한 기기의 전체 스냅샷을 저장하는 방식입니다. 따라서 <strong>수정 전 Pull → 수정 후 Push</strong> 습관만 지켜주시면 데이터 충돌 없이 안전하게 관리할 수 있으며, 분기에 한 번 정도 <strong>[📥 전체 JSON 백업]</strong> 파일도 별도로 보관해 두시는 것을 권장합니다.</p>
+
+      <div class="callout callout-danger">
+        <strong>💡 브라우저 캐시 삭제 주의:</strong> 브라우저 설정에서 "사이트 데이터 / 쿠키 전체 삭제"를 실행하면 기기 내부 IndexedDB가 비워질 수 있습니다. 이 경우에도 GitHub Gist에 Push해 두셨다면 토큰과 Gist ID를 다시 입력하고 <strong>[⬇️ 받기 (Pull)]</strong>만 누르면 100% 복구됩니다!
+      </div>
+    </section>
+  </main>
+</body>
+</html>

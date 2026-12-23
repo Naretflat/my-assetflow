@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>AssetFlow — 개인 자산·가계부·생애주기 통합 관리</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+  <link rel="stylesheet" href="./styles.css" />
+  <!-- External Libraries (CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-wasm.js"></script>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- PC Left Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo">₩</div>
+        <div>
+          <div class="brand-title">AssetFlow</div>
+          <div class="brand-sub">개인 자산 통합 관리</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebarNav">
+        <button class="nav-item active" data-tab="dashboard">
+          <span class="nav-icon">📊</span><span>종합 대시보드</span>
+        </button>
+        <button class="nav-item" data-tab="ledger">
+          <span class="nav-icon">📓</span><span>가계부 (수입/지출)</span>
+        </button>
+        <button class="nav-item" data-tab="portfolio">
+          <span class="nav-icon">🏦</span><span>포트폴리오 관리</span>
+        </button>
+        <button class="nav-item" data-tab="simulation">
+          <span class="nav-icon">🔮</span><span>생애주기 시뮬레이션</span>
+        </button>
+        <button class="nav-item" data-tab="data">
+          <span class="nav-icon">⚙️</span><span>데이터 · 동기화</span>
+        </button>
+        <a class="nav-item" href="./manual.html" target="_blank" style="text-decoration:none;margin-top:8px;border-top:1px solid var(--border);padding-top:14px;">
+          <span class="nav-icon">📖</span><span>사용·클라우드 매뉴얼</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <label class="toggle-row">
+          <span>한글 금액 표기</span>
+          <input type="checkbox" id="toggleKoreanNumPC" class="switch-input" />
+          <span class="switch-slider"></span>
+        </label>
+        <label class="toggle-row">
+          <span>다크 모드</span>
+          <input type="checkbox" id="toggleDarkPC" class="switch-input" />
+          <span class="switch-slider"></span>
+        </label>
+        <div class="sync-badge" id="syncStatusPC">로컬 저장소 준비됨</div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-wrapper">
+      <!-- Mobile & PC Top Header -->
+      <header class="top-header">
+        <div class="header-left">
+          <span class="mobile-brand-logo">₩</span>
+          <h1 id="pageTitle" class="page-title">종합 대시보드</h1>
+        </div>
+        <div class="header-actions">
+          <a class="icon-btn mobile-only" href="./manual.html" target="_blank" title="사용 매뉴얼" style="text-decoration:none;">📖</a>
+          <button class="icon-btn mobile-only" id="btnToggleKoreanMobile" title="한글 금액 표기 전환">한</button>
+          <button class="icon-btn mobile-only" id="btnToggleDarkMobile" title="다크 모드 전환">🌙</button>
+          <button class="btn btn-primary btn-sm" id="btnQuickAdd">＋ 빠른 기록</button>
+        </div>
+      </header>
+
+      <!-- Content Area -->
+      <main class="main-content">
+        <!-- ============================================================ -->
+        <!-- TAB 1: DASHBOARD -->
+        <!-- ============================================================ -->
+        <section id="tab-dashboard" class="tab-panel active">
+          <div class="toolbar-card">
+            <div class="toolbar-group">
+              <label for="dashMonthSelect" class="field-label-inline">조회 기준 월</label>
+              <select id="dashMonthSelect" class="select-input"></select>
+            </div>
+            <div class="toolbar-group" id="dashEmptyHint" style="display:none;">
+              <span class="badge badge-warn">데이터가 없습니다. [데이터 · 동기화] 탭에서 기존 DB나 엑셀을 불러오세요.</span>
+            </div>
+          </div>
+
+          <!-- KPI Cards (6 metrics) -->
+          <div class="kpi-grid">
+            <div class="kpi-card kpi-primary">
+              <div class="kpi-label">총 순자산</div>
+              <div class="kpi-value" id="kpiNetWorth">₩0</div>
+              <div class="kpi-sub" id="kpiNetWorthDiff">전월 대비 -</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">금융 자산</div>
+              <div class="kpi-value" id="kpiFinancial">₩0</div>
+              <div class="kpi-sub" id="kpiFinancialRatio">순자산 대비 -</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">부동산 자산</div>
+              <div class="kpi-value" id="kpiRealEstate">₩0</div>
+              <div class="kpi-sub" id="kpiRealEstateSub">등록 부동산 합계</div>
+            </div>
+            <div class="kpi-card kpi-danger">
+              <div class="kpi-label">총 부채</div>
+              <div class="kpi-value" id="kpiDebt">₩0</div>
+              <div class="kpi-sub" id="kpiDebtRatio">부채비율 -</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">즉시 사용 현금 (T+0)</div>
+              <div class="kpi-value" id="kpiCashT0">₩0</div>
+              <div class="kpi-sub">현금성 자산 합계</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">+2일 사용 가능 (T+2)</div>
+              <div class="kpi-value" id="kpiCashT2">₩0</div>
+              <div class="kpi-sub">일반/ISA/CMA/코인/입출금</div>
+            </div>
+          </div>
+
+          <!-- Row 1: Net Worth & Real Estate Trend -->
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <h3>📈 월별 순자산 및 금융투자 추이</h3>
+              </div>
+              <div class="chart-box"><canvas id="chartNetWorth"></canvas></div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <h3>🏠 부동산 자산 추이</h3>
+              </div>
+              <div class="chart-box"><canvas id="chartRealEstate"></canvas></div>
+            </div>
+          </div>
+
+          <!-- Row 2: Ledger Income/Expense Trends -->
+          <div class="card">
+            <div class="card-header card-header-wrap">
+              <h3>💳 가계부 수입 / 지출 추이</h3>
+              <div class="chip-filters">
+                <button class="btn btn-ghost btn-xs" id="btnFilterLedgerCats">카테고리 필터 설정</button>
+                <select id="dashTxRange" class="select-input select-sm">
+                  <option value="12">최근 12개월</option>
+                  <option value="24">최근 24개월</option>
+                  <option value="all">전체 기간</option>
+                </select>
+              </div>
+            </div>
+            <div id="dashCatFilterDrawer" class="filter-drawer" style="display:none;">
+              <div class="grid-2">
+                <div>
+                  <div class="filter-title">수입 카테고리 (체크 해제 시 제외)</div>
+                  <div id="dashIncCatChips" class="chip-list"></div>
+                </div>
+                <div>
+                  <div class="filter-title">지출 카테고리 (체크 해제 시 제외)</div>
+                  <div id="dashExpCatChips" class="chip-list"></div>
+                </div>
+              </div>
+            </div>
+            <div class="grid-2 mt-12">
+              <div>
+                <div class="sub-chart-title">월별 총 수입 vs 총 지출</div>
+                <div class="chart-box"><canvas id="chartIncExpBar"></canvas></div>
+              </div>
+              <div>
+                <div class="sub-chart-title">선택 월 지출 카테고리 비중</div>
+                <div class="chart-box"><canvas id="chartExpCatPie"></canvas></div>
+              </div>
+            </div>
+            <div class="grid-2 mt-16">
+              <div>
+                <div class="sub-chart-title">월별 카테고리별 수입 추이</div>
+                <div class="chart-box"><canvas id="chartIncCatLine"></canvas></div>
+              </div>
+              <div>
+                <div class="sub-chart-title">월별 카테고리별 지출 추이</div>
+                <div class="chart-box"><canvas id="chartExpCatLine"></canvas></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Row 3: Asset Allocation & Class Trend -->
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header card-header-wrap">
+                <h3>🥧 전체 자산별 비중 (<span id="dashAllocMonth">-</span>)</h3>
+                <button class="btn btn-ghost btn-xs" id="btnToggleAssetChips">종목 필터</button>
+              </div>
+              <div id="dashAssetChipDrawer" class="filter-drawer" style="display:none;">
+                <div class="filter-title">표시할 종목 선택 (체크 해제 시 비중 재계산)</div>
+                <div id="dashAssetChips" class="chip-list"></div>
+              </div>
+              <div id="dashDebtBanner" class="alert alert-danger" style="display:none;"></div>
+              <div class="chart-box"><canvas id="chartAssetPie"></canvas></div>
+              <div class="table-wrap mt-12" id="dashAssetTable"></div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <h3>📊 자산성격별 비중 추이</h3>
+              </div>
+              <div class="chart-box"><canvas id="chartAssetClassTrend"></canvas></div>
+            </div>
+          </div>
+
+          <!-- Row 4: Account-Type Breakdown -->
+          <div class="card">
+            <div class="card-header">
+              <h3>🗂️ 계좌 성격별 금융 자산 포트폴리오</h3>
+            </div>
+            <div class="grid-3">
+              <div class="sub-card">
+                <div class="sub-card-title">일반 금융 계좌 <span class="text-primary" id="valAccGeneral">₩0</span></div>
+                <div class="chart-box-sm"><canvas id="chartAccGeneral"></canvas></div>
+                <div class="table-wrap-sm mt-8" id="tblAccGeneral"></div>
+              </div>
+              <div class="sub-card">
+                <div class="sub-card-title">퇴직연금 (IRP) <span class="text-success" id="valAccIrp">₩0</span></div>
+                <div class="chart-box-sm"><canvas id="chartAccIrp"></canvas></div>
+                <div class="table-wrap-sm mt-8" id="tblAccIrp"></div>
+              </div>
+              <div class="sub-card">
+                <div class="sub-card-title">연금저축펀드 <span class="text-warn" id="valAccPension">₩0</span></div>
+                <div class="chart-box-sm"><canvas id="chartAccPension"></canvas></div>
+                <div class="table-wrap-sm mt-8" id="tblAccPension"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- TAB 2: LEDGER (가계부) -->
+        <!-- ============================================================ -->
+        <section id="tab-ledger" class="tab-panel">
+          <!-- Upload & Actions Bar -->
+          <div class="card">
+            <div class="card-header card-header-wrap">
+              <div>
+                <h3>📁 편한가계부 Raw Excel 업로드 & 관리</h3>
+                <p class="card-desc">편한가계부 앱에서 추출한 원본 <code>.xlsx</code> 파일을 그대로 올리세요. 여러 달을 한 번에 올려도 자동 병합되며 중복 내역을 방지합니다.</p>
+              </div>
+              <div class="btn-group">
+                <label class="btn btn-primary">
+                  📤 편한가계부 엑셀 업로드
+                  <input type="file" id="inputLedgerExcel" accept=".xlsx,.xls,.csv" multiple hidden />
+                </label>
+                <button class="btn btn-outline" id="btnExportLedgerExcel">📥 엑셀 다운로드</button>
+                <button class="btn btn-success" id="btnAddTxModal">＋ 내역 직접 추가</button>
+              </div>
+            </div>
+            <!-- Import Preview Box -->
+            <div id="ledgerImportPreview" class="import-preview" style="display:none;"></div>
+          </div>
+
+          <!-- Monthly Summary & Filters -->
+          <div class="card">
+            <div class="filter-bar">
+              <select id="ledgerMonthFilter" class="select-input">
+                <option value="all">전체 월</option>
+              </select>
+              <select id="ledgerTypeFilter" class="select-input">
+                <option value="all">전체 구분</option>
+                <option value="수입">수입</option>
+                <option value="지출">지출</option>
+                <option value="이체">이체</option>
+              </select>
+              <select id="ledgerCatFilter" class="select-input">
+                <option value="all">전체 분류</option>
+              </select>
+              <input type="search" id="ledgerSearchInput" class="text-input" placeholder="내용, 메모, 자산 검색..." />
+            </div>
+
+            <div class="summary-strip" id="ledgerSummaryStrip">
+              <div class="strip-item"><span>총 수입</span><strong class="text-primary" id="sumLedgerInc">₩0</strong></div>
+              <div class="strip-item"><span>총 지출</span><strong class="text-danger" id="sumLedgerExp">₩0</strong></div>
+              <div class="strip-item"><span>순수지</span><strong id="sumLedgerNet">₩0</strong></div>
+              <div class="strip-item"><span>건수</span><strong id="sumLedgerCount">0건</strong></div>
+            </div>
+
+            <div class="table-wrap mt-12">
+              <div class="btn-group mb-8" id="ledgerBulkBar" style="display:none;">
+                <span class="badge badge-warn" id="ledgerSelectedCount">0건 선택됨</span>
+                <button class="btn btn-danger btn-xs" id="btnBulkDeleteTx">🗑️ 선택 내역 일괄 삭제</button>
+              </div>
+              <table class="data-table" id="ledgerTable">
+                <thead>
+                  <tr>
+                    <th style="width:32px;"><input type="checkbox" id="ledgerSelectAll" /></th>
+                    <th>날짜</th>
+                    <th>구분</th>
+                    <th>분류</th>
+                    <th>자산(수단)</th>
+                    <th>내용</th>
+                    <th class="text-right">금액</th>
+                    <th>메모</th>
+                    <th class="text-center">관리</th>
+                  </tr>
+                </thead>
+                <tbody id="ledgerTableBody"></tbody>
+              </table>
+            </div>
+            <div class="pagination-bar" id="ledgerPagination"></div>
+          </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- TAB 3: PORTFOLIO (포트폴리오 관리) -->
+        <!-- ============================================================ -->
+        <section id="tab-portfolio" class="tab-panel">
+          <!-- Efficient Monthly Workflow Banner -->
+          <div class="card">
+            <div class="card-header card-header-wrap">
+              <div>
+                <h3>🏦 월별 포트폴리오 & 보유 종목 관리</h3>
+                <p class="card-desc">전월 보유 종목을 이어받아 <strong>매수/수량 변동만 빠르게 반영</strong>하고, 현재 월만 실시간 시세·환율을 동기화하세요. 과거 마감 월은 안전하게 보존됩니다.</p>
+              </div>
+              <div class="btn-group">
+                <button class="btn btn-primary" id="btnAddAssetModal">＋ 종목 추가</button>
+                <button class="btn btn-success" id="btnSyncPrices">🔄 시세·환율 동기화</button>
+                <button class="btn btn-outline" id="btnCopyPrevMonth">📋 전월 불러오기</button>
+              </div>
+            </div>
+
+            <div class="filter-bar mt-12">
+              <div class="toolbar-group">
+                <label class="field-label-inline">작업 월</label>
+                <input type="month" id="portMonthInput" class="text-input" />
+              </div>
+              <select id="portAccountFilter" class="select-input">
+                <option value="all">전체 계좌</option>
+              </select>
+              <select id="portClassFilter" class="select-input">
+                <option value="all">전체 자산성격</option>
+              </select>
+              <label class="checkbox-inline">
+                <input type="checkbox" id="portHideZeroQty" checked /> 수량 0(청산) 숨김
+              </label>
+            </div>
+
+            <div class="summary-strip mt-12">
+              <div class="strip-item"><span>선택 월 총 자산</span><strong class="text-primary" id="portSumAsset">₩0</strong></div>
+              <div class="strip-item"><span>총 부채</span><strong class="text-danger" id="portSumDebt">₩0</strong></div>
+              <div class="strip-item"><span>순자산</span><strong class="text-success" id="portSumNet">₩0</strong></div>
+              <div class="strip-item"><span>보유 항목</span><strong id="portSumCount">0개</strong></div>
+            </div>
+
+            <div id="priceSyncStatus" class="alert alert-info mt-12" style="display:none;"></div>
+
+            <!-- Responsive Portfolio Cards (Mobile) & Table (PC) -->
+            <div class="table-wrap mt-12">
+              <div class="btn-group mb-8" id="portBulkBar" style="display:none;">
+                <span class="badge badge-warn" id="portSelectedCount">0개 선택됨</span>
+                <button class="btn btn-danger btn-xs" id="btnBulkDeletePort">🗑️ 선택 종목 일괄 삭제</button>
+              </div>
+              <table class="data-table" id="portfolioTable">
+                <thead>
+                  <tr>
+                    <th style="width:32px;"><input type="checkbox" id="portSelectAll" /></th>
+                    <th>계좌</th>
+                    <th>자산분류</th>
+                    <th>종목명 (티커)</th>
+                    <th class="text-right">수량</th>
+                    <th class="text-right">단가</th>
+                    <th>화폐/환율</th>
+                    <th class="text-right">평가금액(원)</th>
+                    <th class="text-center">빠른조정 / 편집</th>
+                  </tr>
+                </thead>
+                <tbody id="portfolioTableBody"></tbody>
+              </table>
+            </div>
+
+            <div class="card-footer-actions mt-16">
+              <div class="btn-group">
+                <label class="btn btn-outline btn-sm">
+                  📤 기존 포트폴리오 엑셀 업로드
+                  <input type="file" id="inputPortExcel" accept=".xlsx,.xls" hidden />
+                </label>
+                <button class="btn btn-outline btn-sm" id="btnExportPortExcel">📥 전체 포트폴리오 엑셀 다운로드</button>
+              </div>
+              <button class="btn btn-ghost btn-sm text-danger" id="btnDeletePortMonth">🗑️ 이 월 데이터 삭제</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- TAB 4: LIFECYCLE SIMULATION (생애주기 시뮬레이션) -->
+        <!-- ============================================================ -->
+        <section id="tab-simulation" class="tab-panel">
+          <div class="sim-layout">
+            <!-- Left Parameter Panel -->
+            <div class="sim-params card">
+              <div class="card-header">
+                <h3>⚙️ 시뮬레이션 설정</h3>
+                <button class="btn btn-primary btn-xs" id="btnSaveSimConfig">💾 설정 저장</button>
+              </div>
+
+              <!-- Current Baseline Banner -->
+              <div class="alert alert-info" id="simBaselineInfo">기준 순자산 불러오는 중...</div>
+
+              <!-- Accordion Sections for clean Mobile & PC UX -->
+              <details class="sim-section" open>
+                <summary>📅 기본 기간 · 결혼 · 물가</summary>
+                <div class="form-grid-2">
+                  <label class="form-field"><span>과거 표시 (년)</span><input type="number" id="sim_past_years" min="0" max="50" value="5" /></label>
+                  <label class="form-field"><span>미래 예측 (년)</span><input type="number" id="sim_years" min="1" max="80" value="40" /></label>
+                  <label class="form-field"><span>예상 물가상승률 (%)</span><input type="number" id="sim_inf_rate" step="0.1" value="2.0" /></label>
+                  <label class="form-field"><span>은퇴 시 현금 유지비율 (%)</span><input type="number" id="sim_retire_cash_keep" min="0" max="100" step="5" value="20" /></label>
+                </div>
+                <div class="checkbox-row mt-8">
+                  <label class="checkbox-inline"><input type="checkbox" id="sim_is_married" checked /> 현재 기혼</label>
+                  <label class="checkbox-inline" id="wrapNeverMarry"><input type="checkbox" id="sim_is_never_marry" /> 비혼(독신)</label>
+                </div>
+                <div id="wrapMarryPlan" class="form-grid-3 mt-8" style="display:none;">
+                  <label class="form-field"><span>결혼 (년 뒤)</span><input type="number" id="sim_marry_y" min="0" max="50" value="2" /></label>
+                  <label class="form-field"><span>결혼 (개월)</span><input type="number" id="sim_marry_m" min="0" max="11" value="0" /></label>
+                  <label class="form-field"><span>결혼 자금 (원)</span><input type="number" id="sim_marry_cost" step="1000000" value="30000000" /></label>
+                </div>
+              </details>
+
+              <details class="sim-section" open>
+                <summary>👤 본인 수입 · 지출 · 투자</summary>
+                <div class="form-grid-2">
+                  <label class="form-field"><span>현재 나이</span><input type="number" id="sim_m_age" min="20" max="100" value="35" /></label>
+                  <label class="form-field"><span>은퇴 시점 (년 뒤)</span><input type="number" id="sim_m_retire" min="0" max="60" value="20" /></label>
+                  <label class="form-field span-2"><span>연봉 (원 · 입력 시 월 실수령 자동계산)</span><input type="number" id="sim_m_annual" step="1000000" value="0" /></label>
+                  <label class="form-field"><span>월 수입 (원)</span><input type="number" id="sim_mi" step="100000" value="5000000" /></label>
+                  <label class="form-field"><span>월 생활비 (원)</span><input type="number" id="sim_me" step="100000" value="2500000" /></label>
+                  <label class="form-field"><span>월 저축액 (원)</span><input type="number" id="sim_ms" step="100000" value="500000" /></label>
+                  <label class="form-field"><span>월 투자액 (원)</span><input type="number" id="sim_minv" step="100000" value="2000000" /></label>
+                  <label class="form-field"><span>연봉 상승률 (%)</span><input type="number" id="sim_msg" step="0.5" value="4.0" /></label>
+                  <label class="form-field"><span>투자 연수익률 (%)</span><input type="number" id="sim_mret" step="0.5" value="8.0" /></label>
+                  <label class="form-field"><span>은퇴후 배당률 (%)</span><input type="number" id="sim_m_div_yield" step="0.1" value="4.0" /></label>
+                  <label class="form-field"><span>배당 성장률 (%)</span><input type="number" id="sim_m_div_growth" step="0.1" value="2.0" /></label>
+                </div>
+              </details>
+
+              <details class="sim-section" id="simSpouseSection">
+                <summary>👥 배우자 수입 · 지출 · 투자</summary>
+                <div class="form-grid-2">
+                  <label class="form-field"><span>배우자 나이</span><input type="number" id="sim_s_age" min="20" max="100" value="35" /></label>
+                  <label class="form-field"><span>은퇴 시점 (년 뒤)</span><input type="number" id="sim_s_retire" min="0" max="60" value="20" /></label>
+                  <label class="form-field span-2"><span>배우자 연봉 (원)</span><input type="number" id="sim_s_annual" step="1000000" value="0" /></label>
+                  <label class="form-field"><span>월 수입 (원)</span><input type="number" id="sim_si" step="100000" value="4000000" /></label>
+                  <label class="form-field"><span>월 생활비 (원)</span><input type="number" id="sim_se" step="100000" value="2000000" /></label>
+                  <label class="form-field"><span>월 저축액 (원)</span><input type="number" id="sim_ss" step="100000" value="500000" /></label>
+                  <label class="form-field"><span>월 투자액 (원)</span><input type="number" id="sim_sinv" step="100000" value="1500000" /></label>
+                  <label class="form-field"><span>연봉 상승률 (%)</span><input type="number" id="sim_ssg" step="0.5" value="4.0" /></label>
+                  <label class="form-field"><span>투자 연수익률 (%)</span><input type="number" id="sim_sret" step="0.5" value="7.0" /></label>
+                  <label class="form-field"><span>은퇴후 배당률 (%)</span><input type="number" id="sim_s_div_yield" step="0.1" value="4.0" /></label>
+                  <label class="form-field"><span>배당 성장률 (%)</span><input type="number" id="sim_s_div_growth" step="0.1" value="2.0" /></label>
+                </div>
+              </details>
+
+              <details class="sim-section">
+                <summary>🏠 부동산 &amp; 주택 대출</summary>
+                <div class="checkbox-row mb-8">
+                  <label class="checkbox-inline"><input type="checkbox" id="sim_has_new_house" /> 신규 부동산 매수 계획 포함</label>
+                </div>
+                <div id="wrapNewHouse" class="form-grid-2">
+                  <label class="form-field"><span>매수 시점 (년 뒤)</span><input type="number" id="sim_h_y" min="0" max="50" value="1" /></label>
+                  <label class="form-field"><span>매수 시점 (개월)</span><input type="number" id="sim_h_m" min="0" max="11" value="0" /></label>
+                  <label class="form-field"><span>매수 금액 (원)</span><input type="number" id="sim_h_cost" step="10000000" value="0" /></label>
+                  <label class="form-field"><span>실제 가치 (원)</span><input type="number" id="sim_h_value" step="10000000" value="0" /></label>
+                </div>
+                <div class="form-grid-2 mt-8">
+                  <label class="form-field span-2"><span>보유/신규 부동산 연 수익률 (%)</span><input type="number" id="sim_h_ret" step="0.5" value="2.0" /></label>
+                </div>
+                <div class="dynamic-list-header mt-12">
+                  <strong>주택 대출 목록</strong>
+                  <button class="btn btn-outline btn-xs" id="btnAddHouseLoan">＋ 추가</button>
+                </div>
+                <div id="houseLoansList" class="dynamic-list"></div>
+              </details>
+
+              <details class="sim-section">
+                <summary>💳 일반/기존 대출</summary>
+                <p class="hint-text">실행 시점이 0년 0개월이면 현재 포트폴리오 부채에 이미 포함된 기존 대출로 처리해 이중 계산을 방지합니다.</p>
+                <div class="dynamic-list-header">
+                  <strong>일반 대출 목록</strong>
+                  <button class="btn btn-outline btn-xs" id="btnAddGenLoan">＋ 추가</button>
+                </div>
+                <div id="genLoansList" class="dynamic-list"></div>
+              </details>
+
+              <details class="sim-section">
+                <summary>👶 자녀 양육 &amp; 특별 지출 이벤트</summary>
+                <label class="form-field"><span>자녀 1인 월 양육비 (원)</span><input type="number" id="sim_child_cost" step="100000" value="1000000" /></label>
+                <div class="dynamic-list-header mt-8">
+                  <strong>자녀 목록</strong>
+                  <button class="btn btn-outline btn-xs" id="btnAddChild">＋ 자녀 추가</button>
+                </div>
+                <div id="childrenList" class="dynamic-list"></div>
+
+                <div class="dynamic-list-header mt-12">
+                  <strong>특별 지출 이벤트 (차량 구매 등)</strong>
+                  <button class="btn btn-outline btn-xs" id="btnAddEvent">＋ 이벤트 추가</button>
+                </div>
+                <div id="eventsList" class="dynamic-list"></div>
+              </details>
+
+              <!-- Cashflow Balance Box -->
+              <div class="balance-box mt-12" id="simBalanceBox"></div>
+            </div>
+
+            <!-- Right Chart & Result Panel -->
+            <div class="sim-results">
+              <div class="kpi-grid kpi-grid-4">
+                <div class="kpi-card kpi-primary">
+                  <div class="kpi-label">10년 뒤 예상 순자산</div>
+                  <div class="kpi-value" id="simKpi10y">-</div>
+                </div>
+                <div class="kpi-card">
+                  <div class="kpi-label">은퇴 시점 예상 순자산</div>
+                  <div class="kpi-value" id="simKpiRetire">-</div>
+                </div>
+                <div class="kpi-card">
+                  <div class="kpi-label">최종 예상 순자산</div>
+                  <div class="kpi-value" id="simKpiFinal">-</div>
+                </div>
+                <div class="kpi-card">
+                  <div class="kpi-label">은퇴 시 월 배당+연금</div>
+                  <div class="kpi-value" id="simKpiPassive">-</div>
+                </div>
+              </div>
+
+              <div class="card mt-16">
+                <div class="card-header card-header-wrap">
+                  <h3>📈 과거 실적 + 미래 생애주기 자산 추이</h3>
+                  <div class="btn-group">
+                    <button class="btn btn-primary btn-sm" id="btnRunSim">▶ 시뮬레이션 갱신</button>
+                    <button class="btn btn-outline btn-sm" id="btnExportSimExcel">📥 상세 결과 엑셀</button>
+                  </div>
+                </div>
+                <div class="chart-box-lg"><canvas id="chartSimulation"></canvas></div>
+              </div>
+
+              <div class="card mt-16">
+                <div class="card-header">
+                  <h3>📋 연도별 주요 스냅샷 요약</h3>
+                </div>
+                <div class="table-wrap" id="simSummaryTable"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- TAB 5: DATA & SYNC (데이터 · 동기화) -->
+        <!-- ============================================================ -->
+        <section id="tab-data" class="tab-panel">
+          <div class="grid-2">
+            <!-- Existing SQLite Migration -->
+            <div class="card">
+              <div class="card-header">
+                <h3>🔄 기존 Streamlit DB (<code>.db</code>) 원클릭 이전</h3>
+              </div>
+              <p class="card-desc">기존에 사용하시던 <code>personal_finance_v2.db</code> 파일을 선택하면 가계부, 월별 포트폴리오, 시뮬레이션 설정을 100% 그대로 브라우저로 가져옵니다.</p>
+              <label class="btn btn-primary mt-12">
+                📂 personal_finance_v2.db 불러오기
+                <input type="file" id="inputSqliteDb" accept=".db,.sqlite,.sqlite3" hidden />
+              </label>
+              <div id="sqliteImportResult" class="mt-12"></div>
+            </div>
+
+            <!-- JSON Backup & Restore -->
+            <div class="card">
+              <div class="card-header">
+                <h3>💾 전체 백업 및 복원 (PC ↔ 모바일 파일 동기화)</h3>
+              </div>
+              <p class="card-desc">모든 데이터를 단일 JSON 파일로 내보내거나 불러올 수 있습니다. 구글 드라이브·아이클라우드·카카오톡 나에게 보내기로 PC와 모바일 간 손쉽게 옮기세요.</p>
+              <div class="btn-group mt-12">
+                <button class="btn btn-primary" id="btnExportJson">📥 전체 JSON 백업</button>
+                <label class="btn btn-outline">
+                  📤 JSON 파일에서 복원
+                  <input type="file" id="inputImportJson" accept=".json" hidden />
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- GitHub Gist Cloud Sync -->
+          <div class="card mt-16">
+            <div class="card-header card-header-wrap">
+              <h3>☁️ 무료 클라우드 자동 동기화 (GitHub 비공개 Gist)</h3>
+              <a class="btn btn-outline btn-xs" href="./manual.html" target="_blank" style="text-decoration:none;">📖 설정 매뉴얼 보기</a>
+            </div>
+            <p class="card-desc">GitHub Personal Access Token (<code>gist</code> 권한)을 등록하면 별도 서버 비용 없이 PC와 모바일이 버튼 한 번으로 데이터를 주고받을 수 있습니다. 토큰은 브라우저 로컬에만 저장됩니다.</p>
+            <div class="form-grid-2 mt-12">
+              <label class="form-field">
+                <span>GitHub Personal Access Token</span>
+                <input type="password" id="gistTokenInput" placeholder="ghp_xxxxxxxxxxxx" />
+              </label>
+              <label class="form-field">
+                <span>Gist ID (최초 업로드 시 자동 생성)</span>
+                <input type="text" id="gistIdInput" placeholder="자동 생성 또는 기존 Gist ID 입력" />
+              </label>
+            </div>
+            <div class="btn-group mt-12">
+              <button class="btn btn-outline" id="btnSaveGistConfig">설정 저장</button>
+              <button class="btn btn-primary" id="btnGistPush">☁️ 클라우드로 올리기 (Push)</button>
+              <button class="btn btn-success" id="btnGistPull">⬇️ 클라우드에서 받기 (Pull)</button>
+            </div>
+            <div id="gistSyncMsg" class="mt-8"></div>
+          </div>
+
+          <!-- DB Stats & Danger Zone -->
+          <div class="card mt-16">
+            <div class="card-header">
+              <h3>🗄️ 현재 저장소 현황 및 초기화</h3>
+            </div>
+            <div class="summary-strip" id="dbStatsStrip">
+              <div class="strip-item"><span>가계부 내역</span><strong id="statTxCount">0건</strong></div>
+              <div class="strip-item"><span>포트폴리오 행</span><strong id="statPortCount">0건</strong></div>
+              <div class="strip-item"><span>기록된 월 수</span><strong id="statMonthCount">0개월</strong></div>
+              <div class="strip-item"><span>시세 API 모드</span><strong id="statApiMode">브라우저 직접</strong></div>
+            </div>
+            <div class="btn-group mt-16">
+              <button class="btn btn-outline text-danger" id="btnClearLedger">🗑️ 가계부 전체 삭제</button>
+              <button class="btn btn-outline text-danger" id="btnClearPortfolio">🗑️ 포트폴리오 전체 삭제</button>
+              <button class="btn btn-danger" id="btnResetAll">⚠️ 전체 데이터 초기화</button>
+            </div>
+          </div>
+
+          <!-- Advanced Raw JSON Editor (Parity with Streamlit Tab 5 DB Editor) -->
+          <div class="card mt-16">
+            <details>
+              <summary style="font-weight:700;cursor:pointer;">🛠️ 고급: 내부 데이터(JSON) 직접 조회 · 편집</summary>
+              <p class="card-desc mt-8">기존 Streamlit의 '데이터 베이스 관리' 탭과 동일하게 특정 테이블의 원본 JSON 데이터를 직접 수정하고 덮어쓸 수 있습니다.</p>
+              <div class="filter-bar mt-12">
+                <select id="rawTableSelect" class="select-input">
+                  <option value="sim_params">시뮬레이션 설정 (sim_params)</option>
+                  <option value="portfolio">포트폴리오 전체 (portfolio)</option>
+                  <option value="transactions">가계부 전체 (transactions)</option>
+                </select>
+                <button class="btn btn-outline btn-sm" id="btnLoadRawTable">불러오기</button>
+                <button class="btn btn-primary btn-sm" id="btnSaveRawTable">변경사항 강제 적용</button>
+              </div>
+              <textarea id="rawJsonEditor" rows="12" style="width:100%;margin-top:10px;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font-family:monospace;font-size:12px;"></textarea>
+            </details>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Mobile Bottom Navigation Bar -->
+    <nav class="mobile-bottom-nav" id="mobileNav">
+      <button class="mnav-item active" data-tab="dashboard"><span>📊</span><small>대시보드</small></button>
+      <button class="mnav-item" data-tab="ledger"><span>📓</span><small>가계부</small></button>
+      <button class="mnav-item" data-tab="portfolio"><span>🏦</span><small>포트폴리오</small></button>
+      <button class="mnav-item" data-tab="simulation"><span>🔮</span><small>시뮬레이션</small></button>
+      <button class="mnav-item" data-tab="data"><span>⚙️</span><small>데이터</small></button>
+    </nav>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- MODALS -->
+  <!-- ============================================================ -->
+  <!-- Transaction Add / Edit Modal -->
+  <div id="modalTx" class="modal-backdrop" style="display:none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modalTxTitle">가계부 내역 추가</h3>
+        <button class="icon-btn" data-close-modal="modalTx">✕</button>
+      </div>
+      <form id="formTx" class="modal-body">
+        <input type="hidden" id="txEditId" />
+        <div class="form-grid-2">
+          <label class="form-field"><span>날짜</span><input type="date" id="txDate" required /></label>
+          <label class="form-field">
+            <span>구분</span>
+            <select id="txType">
+              <option value="지출">지출</option>
+              <option value="수입">수입</option>
+              <option value="이체">이체</option>
+            </select>
+          </label>
+          <label class="form-field">
+            <span>분류</span>
+            <input type="text" id="txCategory" list="txCatDatalist" placeholder="예: 식비, 급여, 투자" required />
+            <datalist id="txCatDatalist"></datalist>
+          </label>
+          <label class="form-field">
+            <span>자산 (결제수단)</span>
+            <input type="text" id="txAsset" list="txAssetDatalist" placeholder="예: 카카오뱅크, KB카드" />
+            <datalist id="txAssetDatalist"></datalist>
+          </label>
+          <label class="form-field span-2"><span>내용</span><input type="text" id="txContent" placeholder="예: 점심식사, 월급" required /></label>
+          <label class="form-field"><span>금액 (원)</span><input type="number" id="txAmount" min="0" step="100" required /></label>
+          <label class="form-field"><span>메모</span><input type="text" id="txMemo" placeholder="선택 입력" /></label>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="modalTx">취소</button>
+          <button type="submit" class="btn btn-primary">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Portfolio Asset Add / Edit Modal -->
+  <div id="modalAsset" class="modal-backdrop" style="display:none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modalAssetTitle">보유 종목 추가</h3>
+        <button class="icon-btn" data-close-modal="modalAsset">✕</button>
+      </div>
+      <form id="formAsset" class="modal-body">
+        <input type="hidden" id="assetEditId" />
+        <div class="form-grid-2">
+          <label class="form-field">
+            <span>계좌</span>
+            <select id="assetAccount"></select>
+          </label>
+          <label class="form-field">
+            <span>자산 분류</span>
+            <select id="assetType"></select>
+          </label>
+          <div class="form-field span-2">
+            <span>종목 검색 (티커/종목명)</span>
+            <div class="input-with-btn">
+              <input type="text" id="assetSearchQuery" placeholder="예: TSLA, 379810.KS, BTC" />
+              <button type="button" class="btn btn-outline btn-sm" id="btnSearchTicker">검색</button>
+            </div>
+            <div id="tickerSearchResults" class="search-dropdown" style="display:none;"></div>
+          </div>
+          <label class="form-field"><span>종목코드 (티커)</span><input type="text" id="assetTicker" placeholder="- 또는 티커" /></label>
+          <label class="form-field"><span>종목명</span><input type="text" id="assetName" required /></label>
+          <label class="form-field"><span>보유 수량</span><input type="number" id="assetQty" step="any" min="0" value="1" required /></label>
+          <label class="form-field"><span>단가</span><input type="number" id="assetUnitPrice" step="any" min="0" value="0" required /></label>
+          <label class="form-field">
+            <span>화폐</span>
+            <select id="assetCurrency">
+              <option value="KRW">KRW</option>
+              <option value="USD">USD</option>
+              <option value="EUR">EUR</option>
+              <option value="JPY">JPY</option>
+              <option value="CNY">CNY</option>
+            </select>
+          </label>
+          <label class="form-field"><span>환율 (KRW)</span><input type="number" id="assetExRate" step="any" min="0" value="1" required /></label>
+        </div>
+        <div class="alert alert-info mt-8" id="assetPreviewEval">예상 평가금액: ₩0</div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="modalAsset">취소</button>
+          <button type="submit" class="btn btn-primary">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Quick Buy / Adjust Quantity Modal (Mobile-friendly!) -->
+  <div id="modalQuickQty" class="modal-backdrop" style="display:none;">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3 id="quickQtyTitle">빠른 수량/잔액 조정</h3>
+        <button class="icon-btn" data-close-modal="modalQuickQty">✕</button>
+      </div>
+      <form id="formQuickQty" class="modal-body">
+        <input type="hidden" id="quickQtyId" />
+        <p class="card-desc" id="quickQtyInfo"></p>
+        <div class="form-grid-2 mt-12">
+          <label class="form-field">
+            <span>조정 방식</span>
+            <select id="quickQtyMode">
+              <option value="add">＋ 추가 매수 (기존 + 입력)</option>
+              <option value="sub">－ 일부 매도 (기존 - 입력)</option>
+              <option value="set">＝ 최종 수량 직접 입력</option>
+              <option value="price">₩ 단가/잔액 변경</option>
+            </select>
+          </label>
+          <label class="form-field">
+            <span>입력 값</span>
+            <input type="number" id="quickQtyValue" step="any" required />
+          </label>
+        </div>
+        <div class="alert alert-info mt-12" id="quickQtyPreview">변경 후: -</div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="modalQuickQty">취소</button>
+          <button type="submit" class="btn btn-primary">적용</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- App Modules -->
+  <script src="./js/db.js"></script>
+  <script src="./js/importers.js"></script>
+  <script src="./js/market.js"></script>
+  <script src="./js/simulation.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
